@@ -1,0 +1,8 @@
+#!/bin/sh
+
+echo "Login Report"
+echo "---------------------"
+who
+echo "---------------------"
+echo "Total number of users logged in:"
+who | wc -l

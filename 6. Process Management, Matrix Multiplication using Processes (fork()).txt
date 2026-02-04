@@ -1,0 +1,38 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <time.h>
+
+#define N 3
+
+int main() {
+    int A[N][N] = {{1,2,3},{4,5,6},{7,8,9}};
+    int B[N][N] = {{9,8,7},{6,5,4},{3,2,1}};
+    int C[N][N];
+
+    clock_t start = clock();
+
+    for (int i = 0; i < N; i++) {
+        pid_t pid = fork();
+
+        if (pid == 0) {
+            for (int j = 0; j < N; j++) {
+                C[i][j] = 0;
+                for (int k = 0; k < N; k++)
+                    C[i][j] += A[i][k] * B[k][j];
+            }
+            exit(0);
+        }
+        else if (pid > 0) {
+            wait(NULL);
+        }
+    }
+
+    clock_t end = clock();
+    printf("Matrix Multiplication using Processes completed.\n");
+    printf("Time: %f ms\n", ((double)(end - start) / CLOCKS_PER_SEC) * 1000);
+
+    return 0;
+}

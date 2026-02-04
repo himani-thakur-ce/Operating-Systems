@@ -1,0 +1,38 @@
+#include <stdio.h>
+#include <pthread.h>
+#include <time.h>
+
+#define N 3
+
+int A[N][N] = {{1,2,3},{4,5,6},{7,8,9}};
+int B[N][N] = {{9,8,7},{6,5,4},{3,2,1}};
+int C[N][N];
+
+void *multiply(void *arg) {
+    int i = *(int *)arg;
+    for (int j = 0; j < N; j++) {
+        C[i][j] = 0;
+        for (int k = 0; k < N; k++)
+            C[i][j] += A[i][k] * B[k][j];
+    }
+    return NULL;
+}
+
+int main() {
+    pthread_t threads[N];
+    int row[N];
+    clock_t start = clock();
+
+    for (int i = 0; i < N; i++) {
+        row[i] = i;
+        pthread_create(&threads[i], NULL, multiply, &row[i]);
+    }
+
+    for (int i = 0; i < N; i++)
+        pthread_join(threads[i], NULL);
+
+    clock_t end = clock();
+    printf("Matrix Multiplication using Threads completed.\n");
+    printf("Time: %f ms\n", ((double)(end - start) / CLOCKS_PER_SEC) * 1000);
+    return 0;
+}

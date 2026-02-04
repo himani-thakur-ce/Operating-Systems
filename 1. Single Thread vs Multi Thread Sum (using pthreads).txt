@@ -1,0 +1,75 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+#include <ctype.h>
+#include <time.h>
+
+#define SIZE 100000000
+#define THREADS 4
+
+long long sum = 0;
+pthread_mutex_t lock;
+
+void *thread_sum(void *arg) {
+    long tid = (long)arg;
+    long start = tid * (SIZE / THREADS);
+    long end = start + (SIZE / THREADS);
+
+    long long local_sum = 0;
+    for (long i = start; i < end; i++) {
+        local_sum += i;
+    }
+
+    pthread_mutex_lock(&lock);
+    sum += local_sum;
+    pthread_mutex_unlock(&lock);
+
+    pthread_exit(NULL);
+}
+
+long long single_thread_sum() {
+    long long s = 0;
+    for (long i = 0; i < SIZE; i++)
+        s += i;
+    return s;
+}
+
+long long multi_thread_sum() {
+    pthread_t tid[THREADS];
+    sum = 0;
+
+    pthread_mutex_init(&lock, NULL);
+
+    for (long i = 0; i < THREADS; i++)
+        pthread_create(&tid[i], NULL, thread_sum, (void *)i);
+
+    for (int i = 0; i < THREADS; i++)
+        pthread_join(tid[i], NULL);
+
+    pthread_mutex_destroy(&lock);
+    return sum;
+}
+
+double get_time(struct timespec start, struct timespec end) {
+    return (end.tv_sec - start.tv_sec) +
+           (end.tv_nsec - start.tv_nsec) / 1e9;
+}
+
+int main() {
+    struct timespec start, end;
+
+    clock_gettime(CLOCK_REALTIME, &start);
+    long long s1 = single_thread_sum();
+    clock_gettime(CLOCK_REALTIME, &end);
+    double t1 = get_time(start, end);
+
+    clock_gettime(CLOCK_REALTIME, &start);
+    long long s2 = multi_thread_sum();
+    clock_gettime(CLOCK_REALTIME, &end);
+    double t2 = get_time(start, end);
+
+    printf("Single-thread Sum: %lld, Time: %f sec\n", s1, t1);
+    printf("Multi-thread Sum: %lld, Time: %f sec\n", s2, t2);
+
+    return 0;
+}
